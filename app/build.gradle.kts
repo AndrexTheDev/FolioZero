@@ -80,3 +80,45 @@ dependencies {
     testImplementation(libs.junit)
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+// ---------------------------------------------------------------------------
+// 16-KB-Fix fuer libc++_shared.so:
+// Mehrere AARs (u. a. OpenCV) liefern eine eigene, nur 4-KB-aligned
+// libc++_shared.so mit; AGP wuerde diese in die APK packen (0x1000 LOAD).
+// Stattdessen stellt die App die 16-KB-aligned Kopie aus dem installierten
+// NDK-r28+-sysroot als eigene jniLibs bereit (Projektquellen gewinnen beim
+// Merge gegen AAR-Kopien desselben Pfads). Kein Binary im Repo noetig.
+// ---------------------------------------------------------------------------
+val copyAlignedLibcxxShared = tasks.register<Copy>("copyAlignedLibcxxShared") {
+    description = "Stellt die 16-KB-aligned libc++_shared.so des NDK-sysroot als jniLibs bereit"
+    into(layout.buildDirectory.dir("generated/libcxx"))
+    fun sysrootLib(ndk: java.io.File, triple: String): java.io.File {
+        val prebuiltDir = java.io.File(ndk, "toolchains/llvm/prebuilt")
+        val hostTag = prebuiltDir.listFiles()
+            ?.firstOrNull { it.isDirectory }
+            ?.name ?: "linux-x86_64"
+        return java.io.File(prebuiltDir, "$hostTag/sysroot/usr/lib/$triple")
+    }
+    val ndkProvider = provider { android.ndkDirectory }
+    from(ndkProvider.map { sysrootLib(it, "aarch64-linux-android") }) {
+        include("libc++_shared.so")
+        into("arm64-v8a")
+    }
+    from(ndkProvider.map { sysrootLib(it, "x86_64-linux-android") }) {
+        include("libc++_shared.so")
+        into("x86_64")
+    }
+}
+
+android {
+    sourceSets {
+        getByName("main") {
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/libcxx"))
+        }
+    }
+}
+
+// Kopie muss vor dem JNI-Merge laufen (alle Varianten).
+tasks.matching { it.name.contains("JniLib") }.configureEach {
+    dependsOn(copyAlignedLibcxxShared)
+}

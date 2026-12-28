@@ -26,7 +26,7 @@ def segments(data: bytes) -> tuple[list[int], bool]:
     finally:
         Path(tmp).unlink(missing_ok=True)
     aligns = []
-    loads: list[tuple[int, int]] = []  # (VirtAddr, MemSiz) je LOAD-Segment
+    loads: list[tuple[int, int, bool]] = []  # (VirtAddr, MemSiz, writable) je LOAD-Segment
     relros: list[tuple[int, int]] = []
     for line in out.splitlines():
         parts = line.split()
@@ -36,7 +36,8 @@ def segments(data: bytes) -> tuple[list[int], bool]:
             # Felder (readelf -lW): Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
             try:
                 aligns.append(int(parts[-1], 16))
-                loads.append((int(parts[2], 16), int(parts[5], 16)))
+                writable = "W" in parts[6] if len(parts) > 6 else False
+                loads.append((int(parts[2], 16), int(parts[5], 16), writable))
             except ValueError:
                 pass
         elif parts[0] == "GNU_RELRO" and len(parts) >= 6:
@@ -53,8 +54,13 @@ def segments(data: bytes) -> tuple[list[int], bool]:
         end = virt + mem
         if end % MIN_ALIGN == 0:
             continue
-        containing = [(v, m) for (v, m) in loads if v <= virt < v + m]
-        if any(v + m == end for (v, m) in containing):
+        containing = [(v, m, w) for (v, m, w) in loads if v <= virt < v + m]
+        # OK, wenn kein schreibbares Datum folgt: RELRO liegt in einem
+        # reinen Read-only-LOAD-Segment...
+        if not any(w for (_, _, w) in containing):
+            continue
+        # ...oder das RELRO das Segment exakt bis zu dessen Ende belegt.
+        if any(v + m == end for (v, m, _) in containing):
             continue
         relro_bad = True
     return aligns, relro_bad
