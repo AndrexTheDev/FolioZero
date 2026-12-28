@@ -31,9 +31,10 @@ import kotlinx.coroutines.withContext
  * Datenpfad: app-privates Verzeichnis mit Unterordner `tessdata/`
  * (Modelle werden vom ModelManager dorthin installiert).
  *
- * TODO (Gerät, Phase 3): `getHOCRText(page)`-Signatur der 4.9.0-AAR
- * verifizieren; Sprachnamen für `script/Fraktur` (relativ zu tessdata/)
- * auf Gerät testen. Fällt hOCR aus, wird nur der UTF8-Volltext geliefert.
+ * API gegen 4.9.0 verifiziert (2026-12-28, CI): Paket
+ * `com.googlecode.tesseract.android`, `getHOCRText(int)`, `recycle()`.
+ * Offen bleibt nur: Sprachnamen für `script/Fraktur` auf dem Gerät testen.
+ * Fällt hOCR zur Laufzeit aus, wird nur der UTF8-Volltext geliefert.
  */
 class TesseractEngine(
     private val tessDataPath: String,
@@ -103,7 +104,7 @@ class TesseractEngine(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } finally {
-                tess.end()
+                tess.recycle()
                 if (!bitmap.isRecycled) bitmap.recycle()
             }
         }
