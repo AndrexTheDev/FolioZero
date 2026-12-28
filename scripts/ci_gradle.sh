@@ -4,8 +4,10 @@
 # damit sie über die Check-Runs-API lesbar sind (Log-Download ist
 # in manchen Umgebungen nicht möglich).
 set -o pipefail
-echo "=== CI: gradle $*"
-gradle "$@" 2>&1 | tee /tmp/gradle-out.log
+GRADLE_BIN="${GRADLE_BIN:-gradle}"
+if [ -x ./gradlew ]; then GRADLE_BIN=./gradlew; fi
+echo "=== CI: $GRADLE_BIN $*"
+"$GRADLE_BIN" "$@" 2>&1 | tee /tmp/gradle-out.log
 code=${PIPESTATUS[0]}
 if [ "$code" -ne 0 ]; then
   echo "--- Fehler-Auszug (Annotations) ---"
