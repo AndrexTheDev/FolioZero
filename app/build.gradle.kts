@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -92,12 +94,12 @@ dependencies {
 val copyAlignedLibcxxShared = tasks.register<Copy>("copyAlignedLibcxxShared") {
     description = "Stellt die 16-KB-aligned libc++_shared.so des NDK-sysroot als jniLibs bereit"
     into(layout.buildDirectory.dir("generated/libcxx"))
-    fun sysrootLib(ndk: java.io.File, triple: String): java.io.File {
-        val prebuiltDir = java.io.File(ndk, "toolchains/llvm/prebuilt")
+    fun sysrootLib(ndk: File, triple: String): File {
+        val prebuiltDir = File(ndk, "toolchains/llvm/prebuilt")
         val hostTag = prebuiltDir.listFiles()
             ?.firstOrNull { it.isDirectory }
             ?.name ?: "linux-x86_64"
-        return java.io.File(prebuiltDir, "$hostTag/sysroot/usr/lib/$triple")
+        return File(prebuiltDir, "$hostTag/sysroot/usr/lib/$triple")
     }
     val ndkProvider = provider { android.ndkDirectory }
     from(ndkProvider.map { sysrootLib(it, "aarch64-linux-android") }) {
