@@ -23,7 +23,30 @@ jobs:
           ls "$ANDROID_HOME/cmdline-tools" || true
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /tmp/licenses.log 2>&1 || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" "platform-tools" platforms;android-35 || { echo "::error::sdkmanager Basis-Pakete fehlgeschlagen"; tail -30 /tmp/licenses.log; exit 1; }
+          echo "::warning::sdkmanager-Version: $(sdkmanager --version 2>/dev/null | head -1)"
+          sdkmanager --update > /tmp/sdkupdate.log 2>&1 || echo "::warning::sdkmanager --update fehlgeschlagen (ignoriert)"
+          install_pkg() {
+            for attempt in 1 2; do
+              if sdkmanager "$1" > "/tmp/sdk-$2.log" 2>&1; then
+                echo "::warning::Paket $1 installiert"
+                return 0
+              fi
+              echo "::warning::sdkmanager $1 Versuch $attempt fehlgeschlagen:"
+              tail -5 "/tmp/sdk-$2.log" | while IFS= read -r l; do echo "::warning::  $l"; done
+              sleep 5
+            done
+            echo "::error::Paket $1 konnte nicht installiert werden"
+            return 1
+          }
+          install_pkg "platform-tools" platform-tools || true
+          install_pkg "platforms;android-35" platform35 || true
+          install_pkg "build-tools;35.0.0" bt35 || true
+          install_pkg "build-tools;36.0.0" bt36 || true
+          if ! install_pkg "platforms;android-36" platform36; then
+            echo "::error::Verfuegbare Plattformen (Auszug):"
+            sdkmanager --list 2>/dev/null | grep -E "platforms;android-" | tail -8 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
           sdkmanager "ndk;28.2.13676358" || { echo "::warning::NDK 28.2.13676358 nicht gefunden - Fallback 28.0.12433566"; sdkmanager "ndk;28.0.12433566" || { echo "::error::Kein NDK r28 installierbar"; exit 1; }; }
           echo "NDK vorhanden:"; ls "$ANDROID_HOME/ndk" || true
 
