@@ -11,7 +11,12 @@ echo "=== CI: $GRADLE_BIN $*"
 code=${PIPESTATUS[0]}
 if [ "$code" -ne 0 ]; then
   echo "--- Fehler-Auszug (Annotations) ---"
-  grep -E "^e: |error:|FAILURE|What went wrong|Could not|Unresolved|Caused by|Execution failed|Compilation error|>* " /tmp/gradle-out.log | head -80 | while IFS= read -r line; do
+  grep -E "^e: |error:|FAILURE|What went wrong|Could not|Unresolved|Caused by|Execution failed|Compilation error|FAILED|AssertionError|expected:|but was:|tests completed|org.junit|Exception" /tmp/gradle-out.log | grep -v "^> Task" | head -60 | while IFS= read -r line; do
+    clean=$(echo "$line" | tr -d '\r' | cut -c1-500)
+    echo "::error::$clean"
+  done
+  echo "::error::--- Log-Ende ---"
+  tail -25 /tmp/gradle-out.log | while IFS= read -r line; do
     clean=$(echo "$line" | tr -d '\r' | cut -c1-500)
     echo "::error::$clean"
   done
