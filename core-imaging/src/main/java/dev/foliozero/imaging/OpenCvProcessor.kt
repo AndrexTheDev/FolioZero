@@ -40,9 +40,9 @@ object OpenCvProcessor {
                     var best: MatOfPoint2f? = null
                     var bestArea = 0.0
                     for (contour in contours) {
-                        val peri = Imgproc.arcLength(MatOfPoint2f(contour.toArray()), true)
+                        val peri = Imgproc.arcLength(MatOfPoint2f(*contour.toArray()), true)
                         val approx = MatOfPoint2f()
-                        Imgproc.approxPolyDP(MatOfPoint2f(contour.toArray()), approx, 0.02 * peri, true)
+                        Imgproc.approxPolyDP(MatOfPoint2f(*contour.toArray()), approx, 0.02 * peri, true)
                         val area = Imgproc.contourArea(approx)
                         if (approx.toArray().size == 4 && area > bestArea) {
                             bestArea = area

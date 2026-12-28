@@ -2,7 +2,7 @@ package dev.foliozero.fastocr
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import cz.adaptech.tesseract4android.TessBaseAPI
+import com.googlecode.tesseract.android.TessBaseAPI
 import dev.foliozero.engine.EngineCapabilities
 import dev.foliozero.engine.EngineProgress
 import dev.foliozero.engine.OcrEngine
