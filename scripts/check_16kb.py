@@ -26,26 +26,37 @@ def segments(data: bytes) -> tuple[list[int], bool]:
     finally:
         Path(tmp).unlink(missing_ok=True)
     aligns = []
-    relro_bad = False
+    loads: list[tuple[int, int]] = []  # (VirtAddr, MemSiz) je LOAD-Segment
+    relros: list[tuple[int, int]] = []
     for line in out.splitlines():
         parts = line.split()
         if not parts:
             continue
-        if parts[0] == "LOAD":
-            # Letzte Spalte ist die Align-Angabe (hex, z. B. 0x4000)
+        if parts[0] == "LOAD" and len(parts) >= 6:
+            # Felder (readelf -lW): Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
             try:
                 aligns.append(int(parts[-1], 16))
+                loads.append((int(parts[2], 16), int(parts[5], 16)))
             except ValueError:
                 pass
         elif parts[0] == "GNU_RELRO" and len(parts) >= 6:
-            # Felder (readelf -lW): Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
             try:
-                virt = int(parts[2], 16)
-                mem = int(parts[5], 16)
-                if (virt + mem) % MIN_ALIGN != 0:
-                    relro_bad = True
+                relros.append((int(parts[2], 16), int(parts[5], 16)))
             except ValueError:
                 pass
+    # RELRO-Konformitaet nach offizieller Regel (developer.android.com/guide/practices/page-sizes):
+    # OK wenn (1) kein RELRO, (2) RELRO-Ende 16K-aligned,
+    # oder (3) kein schreibbares Datum folgt im selben LOAD-Segment
+    # (RELRO-Ende == LOAD-Segment-Ende).
+    relro_bad = False
+    for virt, mem in relros:
+        end = virt + mem
+        if end % MIN_ALIGN == 0:
+            continue
+        containing = [(v, m) for (v, m) in loads if v <= virt < v + m]
+        if any(v + m == end for (v, m) in containing):
+            continue
+        relro_bad = True
     return aligns, relro_bad
 
 

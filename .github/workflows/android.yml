@@ -24,8 +24,14 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /tmp/licenses.log 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" || { echo "::error::sdkmanager Basis-Pakete fehlgeschlagen"; tail -30 /tmp/licenses.log; exit 1; }
-          sdkmanager "ndk;28.2.13676358" || { echo "::error::NDK 28.2.13676358 nicht gefunden - Fallback 28.0.12433566"; sdkmanager "ndk;28.0.12433566" || { echo "::error::Kein NDK r28 installierbar"; exit 1; }; }
+          sdkmanager "ndk;28.2.13676358" || { echo "::warning::NDK 28.2.13676358 nicht gefunden - Fallback 28.0.12433566"; sdkmanager "ndk;28.0.12433566" || { echo "::error::Kein NDK r28 installierbar"; exit 1; }; }
+          sdkmanager "ndk;27.3.13750724" || echo "::warning::NDK 27.3.13750724 nicht gefunden (nur Diagnose)"
           echo "NDK vorhanden:"; ls "$ANDROID_HOME/ndk" || true
+          for f in "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so; do
+            [ -f "$f" ] || continue
+            echo "::warning::LIBCPP-DIAGNOSE $f LOAD-ALIGN=$(readelf -lW "$f" 2>/dev/null | grep LOAD | awk '{print $NF}' | tr '
+' ' ')"
+          done
 
       - name: Lizenz-Blacklist prüfen
         run: python3 scripts/check_licenses.py
