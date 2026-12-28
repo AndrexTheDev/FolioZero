@@ -16,12 +16,16 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK (API 35, build-tools 35, NDK r27)
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
+      - name: Android SDK (API 35, build-tools 35, NDK r27) bereitstellen
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "platform-tools"
+          set -x
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/cmdline-tools" || true
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses > /tmp/licenses.log 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" || { echo "::error::sdkmanager Basis-Pakete fehlgeschlagen"; tail -30 /tmp/licenses.log; exit 1; }
+          sdkmanager "ndk;27.0.12077973" || { echo "::error::NDK 27.0.12077973 nicht gefunden - versuche neueste 27.x"; sdkmanager "ndk;27.2.12479018" || { echo "::error::Auch NDK 27.x nicht installierbar"; exit 1; }; }
+          echo "NDK vorhanden:"; ls "$ANDROID_HOME/ndk" || true
 
       - name: Lizenz-Blacklist prüfen
         run: python3 scripts/check_licenses.py
