@@ -35,23 +35,24 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Gradle Wrapper
+      - name: Gradle Wrapper erzeugen (falls nicht eingecheckt)
         run: |
           if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.13 --distribution-type bin
+            bash scripts/ci_gradle.sh wrapper --gradle-version 8.13 --distribution-type bin
           fi
+          ls -la gradlew gradle/wrapper/ || true
 
       - name: Reine Module testen (JVM)
-        run: ./gradlew :core-model:test :engine-api:test :core-export:test --stacktrace
+        run: bash scripts/ci_gradle.sh :core-model:test :engine-api:test :core-export:test --stacktrace
 
       - name: Android-Modul-Unit-Tests
-        run: ./gradlew :core-storage:testDebugUnitTest :core-imaging:testDebugUnitTest :engine-fast-ocr:testDebugUnitTest :engine-vlm-htr:testDebugUnitTest :feature-server-bridge:testDebugUnitTest --stacktrace
+        run: bash scripts/ci_gradle.sh :core-storage:testDebugUnitTest :core-imaging:testDebugUnitTest :engine-fast-ocr:testDebugUnitTest :engine-vlm-htr:testDebugUnitTest :feature-server-bridge:testDebugUnitTest --stacktrace
 
       - name: Lint (app)
         run: ./gradlew :app:lintDebug || true
 
       - name: Debug-APK bauen (arm64-v8a + x86_64-Debug)
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: bash scripts/ci_gradle.sh :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
