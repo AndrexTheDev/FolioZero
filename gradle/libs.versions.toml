@@ -1,0 +1,54 @@
+# Versionen: mit Quellen geprueft 2026-12-28, siehe docs/RESEARCH_LOG.md §5.
+# Mit "TODO-VERIFY" markierte Werte beim ersten CI-Sync bestaetigen
+# (in dieser Sandbox steht kein JDK/Android-SDK zur Verfuegung).
+[versions]
+agp = "8.13.2"            # offizielle Release Notes: Gradle 8.13, JDK17, API35
+kotlin = "2.2.21"         # TODO-VERIFY (Fallback 2.1.21)
+gradleWrapper = "8.13"    # TODO-VERIFY: Wrapper per CI/`gradle wrapper` erzeugen
+coreKtx = "1.16.0"        # TODO-VERIFY
+activityCompose = "1.10.1" # TODO-VERIFY
+lifecycle = "2.9.1"       # TODO-VERIFY
+navigationCompose = "2.9.0" # TODO-VERIFY
+composeBom = "2025.06.01" # TODO-VERIFY (bewusst compileSdk-35-kompatibel; 2026er BOMs brauchen >=37)
+room = "2.7.2"            # TODO-VERIFY
+coroutines = "1.10.2"     # TODO-VERIFY
+cameraX = "1.4.2"         # TODO-VERIFY
+okhttp = "4.12.0"         # TODO-VERIFY
+onnxruntime = "1.32.0"    # Maven Central 14.11.2026 geprueft; AAR-compileSdk TODO-VERIFY
+opencv = "4.11.0"         # Maven Central, Sonatype-Liste geprueft
+pdfium = "2.0.3"          # io.legere README geprueft; 16KB-Alignment TODO Geraet
+tesseract = "4.9.0"       # README/JitPack geprueft
+llamacppKotlin = "0.5.3"  # README-Changelog "Latest"; Maven-Koordinate TODO-VERIFY (Phase 4)
+junit = "4.13.2"
+ksp = "2.2.21-2.0.4"      # TODO-VERIFY (muss zu kotlin passen; Fallback: KotlinPoet-freie Room-Erzeugung pruefen)
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "cameraX" }
+androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "cameraX" }
+androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "cameraX" }
+androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "cameraX" }
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
+opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv" }
+pdfium-android = { group = "io.legere", name = "pdfiumandroid", version.ref = "pdfium" }
+tesseract4android = { group = "cz.adaptech.tesseract4android", name = "tesseract4android", version.ref = "tesseract" }
+llamacpp-kotlin = { group = "io.github.ljcamargo", name = "llamacpp-kotlin", version.ref = "llamacppKotlin" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

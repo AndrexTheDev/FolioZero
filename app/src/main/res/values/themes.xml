@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose-Tokens kommen aus Material3; kein XML-Widget im Einsatz. -->
+    <style name="Theme.FolioZero" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

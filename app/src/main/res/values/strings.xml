@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default = Deutsch (Projektsprache). English in values-en/. -->
+<resources>
+    <string name="app_name">FolioZero</string>
+
+    <string name="nav_home">Übersicht</string>
+    <string name="nav_scan">Scannen</string>
+    <string name="nav_editor">Editor</string>
+    <string name="nav_models">Modelle</string>
+    <string name="nav_settings">Einstellungen</string>
+
+    <string name="home_title">FolioZero</string>
+    <string name="home_subtitle">Offline-OCR &amp; historische Handschriften (HTR)</string>
+    <string name="home_preset_title">Was möchtest du lesen?</string>
+    <string name="preset_modern_print">Schnell – Moderner Druck</string>
+    <string name="preset_modern_print_desc">PP-OCRv5 Mobile (ONNX), lokal und schnell.</string>
+    <string name="preset_historic_fraktur">Historische Fraktur</string>
+    <string name="preset_historic_fraktur_desc">Fraktur-Druck: PP-OCRv5 oder Tesseract script/Fraktur.</string>
+    <string name="preset_kurrent_page">Kurrent / Sütterlin – Ganzseite</string>
+    <string name="preset_kurrent_page_desc">Ganzseiten-VLM (GGUF, Nutzer-Download). Erfordert ~2,2 GB RAM.</string>
+    <string name="preset_custom_model">Eigenes Modell / GGUF</string>
+    <string name="preset_custom_model_desc">Lokale GGUF-Datei per Datei-Import (Verantwortung des Nutzers).</string>
+
+    <string name="home_offline_note">Nach dem optionalen Modell-Download arbeitet FolioZero vollständig offline. Dokumente verlassen dein Gerät nicht.</string>
+    <string name="home_no_document">Noch kein Dokument. Scanne eine Seite oder lade ein PDF.</string>
+    <string name="action_scan_now">Seite scannen</string>
+    <string name="action_open_editor">Zum Editor</string>
+    <string name="action_use_demo_page">Demo-Seite laden</string>
+
+    <string name="scan_title">Seite aufnehmen</string>
+    <string name="scan_hint">Ganzes Blatt im Rahmen, möglichst gerade und ohne Schatten. Doppelseiten werden im nächsten Schritt getrennt.</string>
+    <string name="scan_capture">Auslösen</string>
+    <string name="scan_pick_pdf">PDF importieren</string>
+    <string name="scan_camera_unavailable">Kamera nicht verfügbar (Berechtigung oder Gerät). Du kannst trotzdem ein Bild importieren oder die Demo-Seite laden.</string>
+    <string name="scan_demo_loading">Demo-Seite wird erkannt (Fixture-Engine) …</string>
+
+    <string name="editor_title">Korrektur</string>
+    <string name="editor_layer_diplomatic">Diplomatisch (ſ)</string>
+    <string name="editor_layer_normalized">Normalisiert (s)</string>
+    <string name="editor_original">Original</string>
+    <string name="editor_text">Transkription</string>
+    <string name="editor_undo">Rückgängig</string>
+    <string name="editor_redo">Wiederholen</string>
+    <string name="editor_insert_illegible">[unleserlich]</string>
+    <string name="editor_export">Exportieren</string>
+    <string name="editor_export_done">Export gespeichert: %1$s</string>
+    <string name="editor_no_image">Kein Bild geladen (Demo-Text).</string>
+    <string name="editor_vlm_warning">VLM-Entwurf: bitte jede Zeile gegen das Scanbild prüfen.</string>
+
+    <string name="models_title">Offline-Modelle</string>
+    <string name="models_subtitle">Freie Pakete. Keine Cloud, keine API-Keys. SHA-256-geprüft, wo verfügbar.</string>
+    <string name="models_download">Herunterladen</string>
+    <string name="models_delete">Löschen</string>
+    <string name="models_installed">Installiert</string>
+    <string name="models_downloading">Lädt … %1$s</string>
+    <string name="models_cancel">Abbrechen</string>
+    <string name="models_license_dialog_title">Lizenz &amp; Attribution</string>
+    <string name="models_license_dialog_body">Dieses Paket steht unter CC BY-SA 4.0 und wird NICHT mitgeliefert, sondern auf deinen Wunsch heruntergeladen. Bitte beachte Lizenz und Attribution (siehe Drittanbieter-Hinweise). Abgeleitete Modelle musst du unter denselben Bedingungen weitergeben.</string>
+    <string name="models_license_accept">Verstanden, herunterladen</string>
+    <string name="models_size_mb">%1$.1f MB</string>
+    <string name="models_ram_hint">RAM ~%1$s</string>
+
+    <string name="model_ppocr_det_purpose">Findet Textzeilen auf modernen und historischen Druckseiten.</string>
+    <string name="model_ppocr_rec_latin_purpose">Liest lateinische Zeilen (de/en) inkl. Fraktur-Druck, wenn die Vorlage sauber ist.</string>
+    <string name="model_tess_fraktur_purpose">Tesseract-Frakturmodell für gedruckte Frakturtexte.</string>
+    <string name="model_kurrent_purpose">Ganzseitiges Kurrent/Sütterlin-VLM (13fragments, CC BY-SA 4.0).</string>
+    <string name="model_kurrent_mmproj_purpose">Vision-Projektor zum Kurrent-Transcriber (CC BY-SA 4.0).</string>
+    <string name="model_lighton_hgh_purpose">Ganzseitiges Historik-HTR von Bernhard Straub (CC BY-SA 4.0, GGUF-Paar).</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_font_title">Schrift für Transkriptionen</string>
+    <string name="settings_font_garamond">EB Garamond (OFL)</string>
+    <string name="settings_font_junicode">Junicode 2 (OFL, ſ/ꝛ)</string>
+    <string name="settings_language_note">Sprache: Systemsprache (Deutsch/English werden mitgeliefert). Per-App-Sprache folgt in Phase 2.</string>
+    <string name="settings_bridge_title">Server-Bridge (optional, Standard: aus)</string>
+    <string name="settings_bridge_desc">Nur für selbstgehostete Server (z. B. llama-server / eScriptorium). Bilder verlassen das Gerät nur an deinen eigenen Server.</string>
+    <string name="settings_bridge_enable">Server-Bridge aktivieren</string>
+    <string name="settings_bridge_url">Server-URL (OpenAI-kompatibel, z. B. http://192.168.1.10:8080/v1/)</string>
+    <string name="settings_diagnostics_title">Diagnose</string>
+    <string name="settings_diag_runtime">Geräte-RAM gesamt: %1$s · App-Heap (Java, aktuell): %2$s</string>
+    <string name="settings_diag_engines">Engines: PP-OCRv5 ONNX · Tesseract · llama.cpp/libmtmd (GGUF) · Server-Bridge (optional)</string>
+    <string name="settings_licenses_title">Open-Source-Lizenzen &amp; Hinweise</string>
+    <string name="settings_licenses_body">FolioZero nutzt ausschließlich freie Komponenten (Apache-2.0/MIT/BSD, OFL-Fonts). CC-BY-SA-Modelle werden nie mitgeliefert, sondern nur auf Wunsch geladen. Vollständige Liste: THIRD_PARTY_NOTICES.md im Projekt. Ausgeschlossen: Calamari (GPL-3.0), NC-lizenzierte Modelle, MNNKit (eigene ToS).</string>
+    <string name="settings_about">FolioZero 0.1.0 — offline OCR/HTR für historische Schriften. Kein Tracking, keine Cloud-Pflicht.</string>
+</resources>

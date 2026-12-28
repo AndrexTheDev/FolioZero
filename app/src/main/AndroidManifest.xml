@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Kamera: nur für den Scan-Flow. Zugriff wird zur Laufzeit angefragt. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      INTERNET wird AUSSCHLIESSLICH für den vom Nutzer ausgelösten
+      Modell-Download (und die default-deaktivierte Server-Bridge) genutzt.
+      Nutzerdokumente werden niemals hochgeladen.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Vorgelesen/Export-Speicher: keine breiten Storage-Rechte nötig (SAF/FileProvider). -->
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.FolioZero"
+        android:allowBackup="false"
+        android:requestLegacyExternalStorage="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.FolioZero"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Teilen von Exporten über den Share-Sheet / SAF-ähnliche Empfänger. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>
