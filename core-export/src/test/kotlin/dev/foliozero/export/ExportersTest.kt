@@ -27,6 +27,10 @@ class ExportersTest {
             words = listOf(
                 TextWord(text = "Im", boundingBox = BoundingBox(10, 20, 60, 60), confidence = 0.99f),
                 TextWord(text = "ſiefigen", boundingBox = BoundingBox(70, 20, 200, 60), confidence = 0.87f),
+                TextWord(text = "Amte", boundingBox = BoundingBox(210, 20, 290, 60)),
+                TextWord(text = "&", boundingBox = BoundingBox(300, 20, 330, 60)),
+                TextWord(text = "Co.", boundingBox = BoundingBox(340, 20, 390, 60)),
+                TextWord(text = "<verzeichnet>", boundingBox = BoundingBox(400, 20, 500, 60)),
             ),
             confidence = 0.93f,
         )
