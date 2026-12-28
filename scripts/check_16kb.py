@@ -15,7 +15,7 @@ from pathlib import Path
 MIN_ALIGN = 0x4000
 
 
-def alignments(data: bytes) -> list[int]:
+def segments(data: bytes) -> tuple[list[int], bool]:
     with tempfile.NamedTemporaryFile(suffix=".so", delete=False) as f:
         f.write(data)
         tmp = f.name
@@ -26,15 +26,27 @@ def alignments(data: bytes) -> list[int]:
     finally:
         Path(tmp).unlink(missing_ok=True)
     aligns = []
+    relro_bad = False
     for line in out.splitlines():
         parts = line.split()
-        if parts and parts[0] == "LOAD":
+        if not parts:
+            continue
+        if parts[0] == "LOAD":
             # Letzte Spalte ist die Align-Angabe (hex, z. B. 0x4000)
             try:
                 aligns.append(int(parts[-1], 16))
             except ValueError:
                 pass
-    return aligns
+        elif parts[0] == "GNU_RELRO" and len(parts) >= 6:
+            # Felder (readelf -lW): Type Offset VirtAddr PhysAddr FileSiz MemSiz Flg Align
+            try:
+                virt = int(parts[2], 16)
+                mem = int(parts[5], 16)
+                if (virt + mem) % MIN_ALIGN != 0:
+                    relro_bad = True
+            except ValueError:
+                pass
+    return aligns, relro_bad
 
 
 def main(argv: list[str]) -> int:
@@ -54,12 +66,15 @@ def main(argv: list[str]) -> int:
                     if n.startswith("lib/arm64-v8a/") and n.endswith(".so")]
             for name in libs:
                 checked += 1
-                aligns = alignments(zf.read(name))
+                aligns, relro_bad = segments(zf.read(name))
                 bad = [a for a in aligns if a < MIN_ALIGN]
                 short = Path(name).name
-                if bad:
+                if bad or relro_bad:
                     failures += 1
-                    print(f"::error::{apk.name}: {short} ALIGN {[hex(a) for a in bad]} < 0x4000 (LOAD)")
+                    if bad:
+                        print(f"::error::{apk.name}: {short} ALIGN {[hex(a) for a in bad]} < 0x4000 (LOAD)")
+                    if relro_bad:
+                        print(f"::error::{apk.name}: {short} GNU_RELRO-Ende nicht 16-KB-aligned")
                 else:
                     print(f"OK {apk.name}: {short} Aligns {[hex(a) for a in aligns]}")
     print(f"16KB-Check: {checked} arm64-.so geprüft, {failures} Verstöße")

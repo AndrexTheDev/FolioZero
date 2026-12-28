@@ -6,6 +6,8 @@ plugins {
 android {
     namespace = "dev.foliozero.fastocr"
     compileSdk = 35
+    // NDK r28+: 16-KB-ELF-Alignment per Default (Android-15-Vorgabe).
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         minSdk = 29

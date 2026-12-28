@@ -16,7 +16,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Android SDK (API 35, build-tools 35, NDK r27) bereitstellen
+      - name: Android SDK (API 35, build-tools 35, NDK r28) bereitstellen
         run: |
           set -x
           echo "ANDROID_HOME=$ANDROID_HOME"
@@ -24,7 +24,7 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /tmp/licenses.log 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" || { echo "::error::sdkmanager Basis-Pakete fehlgeschlagen"; tail -30 /tmp/licenses.log; exit 1; }
-          sdkmanager "ndk;27.0.12077973" || { echo "::error::NDK 27.0.12077973 nicht gefunden - versuche neueste 27.x"; sdkmanager "ndk;27.2.12479018" || { echo "::error::Auch NDK 27.x nicht installierbar"; exit 1; }; }
+          sdkmanager "ndk;28.2.13676358" || { echo "::error::NDK 28.2.13676358 nicht gefunden - Fallback 28.0.12433566"; sdkmanager "ndk;28.0.12433566" || { echo "::error::Kein NDK r28 installierbar"; exit 1; }; }
           echo "NDK vorhanden:"; ls "$ANDROID_HOME/ndk" || true
 
       - name: Lizenz-Blacklist prüfen
