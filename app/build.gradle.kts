@@ -70,6 +70,10 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.camera.view)
     implementation(libs.kotlinx.coroutines.android)
+    // Direkte Nutzung in der App (Room-Builder, OpenCVLoader-Init) —
+    // die Module deklarieren sie als implementation (nicht sichtbar).
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.opencv)
 
     testImplementation(libs.junit)
     debugImplementation("androidx.compose.ui:ui-tooling")
