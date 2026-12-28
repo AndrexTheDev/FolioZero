@@ -29,8 +29,7 @@ jobs:
           echo "NDK vorhanden:"; ls "$ANDROID_HOME/ndk" || true
           for f in "$ANDROID_HOME"/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so; do
             [ -f "$f" ] || continue
-            echo "::warning::LIBCPP-DIAGNOSE $f LOAD-ALIGN=$(readelf -lW "$f" 2>/dev/null | grep LOAD | awk '{print $NF}' | tr '
-' ' ')"
+            echo "::warning::LIBCPP-DIAGNOSE $f LOAD-ALIGN=$(readelf -lW "$f" 2>/dev/null | grep LOAD | awk '{print $NF}' | paste -sd, -)"
           done
 
       - name: Lizenz-Blacklist prüfen
