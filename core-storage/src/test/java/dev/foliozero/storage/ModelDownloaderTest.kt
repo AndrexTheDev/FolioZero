@@ -1,6 +1,8 @@
 package dev.foliozero.storage
 
-import com.sun.net.httpserver.HttpServer
+import java.net.ServerSocket
+import java.net.Socket
+import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,7 +16,8 @@ import java.security.MessageDigest
 
 class ModelDownloaderTest {
 
-    private lateinit var server: HttpServer
+    private lateinit var serverSocket: ServerSocket
+    @Volatile private var serverRunning: Boolean = false
     private lateinit var payload: ByteArray
     private var baseUrl: String = ""
 
@@ -24,31 +27,58 @@ class ModelDownloaderTest {
     @Before
     fun setUp() {
         payload = ByteArray(200_000) { (it % 251).toByte() }
-        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/model.bin") { exchange ->
-            val range = exchange.requestHeaders.getFirst("Range")
-            try {
-                if (range != null && range.startsWith("bytes=")) {
-                    val start = range.removePrefix("bytes=").substringBefore("-").toLong()
-                    val body = payload.copyOfRange(start.toInt(), payload.size)
-                    exchange.responseHeaders.set("Content-Range", "bytes $start-${payload.size - 1}/${payload.size}")
-                    exchange.sendResponseHeaders(206, body.size.toLong())
-                    exchange.responseBody.use { it.write(body) }
-                } else {
-                    exchange.sendResponseHeaders(200, payload.size.toLong())
-                    exchange.responseBody.use { it.write(payload) }
+        serverSocket = ServerSocket(0)
+        serverRunning = true
+        baseUrl = "http://127.0.0.1:${serverSocket.localPort}/model.bin"
+        // Minimaler HTTP-Server auf Raw-Sockets (com.sun.net.httpserver ist
+        // im Android-Unit-Test-Classpath nicht verfügbar): beantwortet
+        // GET /model.bin mit 200 oder 206 (Range) wie ein echter CDN-Server.
+        thread(isDaemon = true, name = "test-http-server") {
+            while (serverRunning) {
+                try {
+                    val socket = serverSocket.accept()
+                    handleConnection(socket)
+                } catch (t: Throwable) {
+                    if (serverRunning) System.err.println("Test-Server: $t")
                 }
-            } finally {
-                exchange.close()
             }
         }
-        server.start()
-        baseUrl = "http://127.0.0.1:${server.address.port}/model.bin"
+    }
+
+    private fun handleConnection(socket: Socket) {
+        socket.use { sock ->
+            val reader = sock.getInputStream().bufferedReader()
+            var rangeStart: Long? = null
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.isEmpty()) break
+                if (line.startsWith("Range:", ignoreCase = true)) {
+                    rangeStart = line.substringAfter("bytes=").substringBefore("-").trim().toLongOrNull()
+                }
+            }
+            val out = sock.getOutputStream()
+            val start = rangeStart ?: 0L
+            val body = payload.copyOfRange(start.toInt(), payload.size)
+            val status = if (rangeStart != null) "206 Partial Content" else "200 OK"
+            val headers = buildString {
+                append("HTTP/1.1 ").append(status).append("\r\n")
+                append("Content-Length: ").append(body.size).append("\r\n")
+                if (rangeStart != null) {
+                    append("Content-Range: bytes ").append(start).append('-')
+                        .append(payload.size - 1).append('/').append(payload.size).append("\r\n")
+                }
+                append("Connection: close\r\n\r\n")
+            }
+            out.write(headers.toByteArray(Charsets.US_ASCII))
+            out.write(body)
+            out.flush()
+        }
     }
 
     @After
     fun tearDown() {
-        server.stop(0)
+        serverRunning = false
+        try { serverSocket.close() } catch (_: Throwable) {}
     }
 
     private fun tempDir(): File = Files.createTempDirectory("foliozero-dl").toFile()
