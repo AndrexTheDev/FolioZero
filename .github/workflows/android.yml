@@ -54,6 +54,13 @@ jobs:
       - name: Debug-APK bauen (arm64-v8a + x86_64-Debug)
         run: bash scripts/ci_gradle.sh :app:assembleDebug --stacktrace
 
+      - name: Release-APK bauen (Minify + Shrink, arm64-v8a)
+        run: bash scripts/ci_gradle.sh :app:assembleRelease --stacktrace
+
+      - name: 16-KB-Page-Size-Alignment aller arm64-.so prüfen
+        run: |
+          python3 scripts/check_16kb.py app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

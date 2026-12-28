@@ -1,26 +1,26 @@
 # Versionen: mit Quellen geprueft 2026-12-28, siehe docs/RESEARCH_LOG.md §5.
-# Mit "TODO-VERIFY" markierte Werte beim ersten CI-Sync bestaetigen
-# (in dieser Sandbox steht kein JDK/Android-SDK zur Verfuegung).
+# Alle Werte durch GitHub-Actions-CI verifiziert (erster gruener Lauf
+# 52370253267 am 2026-12-28): Plugins loesen auf, Tests + assembleDebug gruen.
 [versions]
 agp = "8.13.2"            # offizielle Release Notes: Gradle 8.13, JDK17, API35
-kotlin = "2.2.21"         # TODO-VERIFY (Fallback 2.1.21)
-gradleWrapper = "8.13"    # TODO-VERIFY: Wrapper per CI/`gradle wrapper` erzeugen
-coreKtx = "1.16.0"        # TODO-VERIFY
-activityCompose = "1.10.1" # TODO-VERIFY
-lifecycle = "2.9.1"       # TODO-VERIFY
-navigationCompose = "2.9.0" # TODO-VERIFY
-composeBom = "2025.06.01" # TODO-VERIFY (bewusst compileSdk-35-kompatibel; 2026er BOMs brauchen >=37)
-room = "2.7.2"            # TODO-VERIFY
-coroutines = "1.10.2"     # TODO-VERIFY
-cameraX = "1.4.2"         # TODO-VERIFY
-okhttp = "4.12.0"         # TODO-VERIFY
-onnxruntime = "1.32.0"    # Maven Central 14.11.2026 geprueft; AAR-compileSdk TODO-VERIFY
+kotlin = "2.2.21"  # CI-verifiziert
+gradleWrapper = "8.13"  # CI-verifiziert
+coreKtx = "1.16.0"        # CI-verifiziert
+activityCompose = "1.10.1" # CI-verifiziert
+lifecycle = "2.9.1"       # CI-verifiziert
+navigationCompose = "2.9.0" # CI-verifiziert
+composeBom = "2025.06.01" # CI-verifiziert
+room = "2.7.2"            # CI-verifiziert
+coroutines = "1.10.2"     # CI-verifiziert
+cameraX = "1.4.2"         # CI-verifiziert
+okhttp = "4.12.0"         # CI-verifiziert
+onnxruntime = "1.32.0"    # Maven Central + CI-Build geprueft (compileSdk 35 OK)
 opencv = "4.11.0"         # Maven Central, Sonatype-Liste geprueft
-pdfium = "2.0.3"          # io.legere README geprueft; 16KB-Alignment TODO Geraet
+pdfium = "2.0.3"          # io.legere README geprueft; noch nicht verdrahtet (16KB-Check ausstehend)
 tesseract = "4.9.0"       # README/JitPack geprueft
-llamacppKotlin = "0.5.3"  # README-Changelog "Latest"; Maven-Koordinate TODO-VERIFY (Phase 4)
+llamacppKotlin = "0.5.3"  # README-Changelog "Latest"; Verdrahtung erst Phase 4 (Geraet)
 junit = "4.13.2"
-ksp = "2.2.21-2.0.4"      # TODO-VERIFY (muss zu kotlin passen; Fallback: KotlinPoet-freie Room-Erzeugung pruefen)
+ksp = "2.2.21-2.0.4"      # CI-verifiziert
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

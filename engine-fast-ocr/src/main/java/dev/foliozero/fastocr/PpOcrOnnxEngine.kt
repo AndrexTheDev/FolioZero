@@ -239,9 +239,9 @@ class PpOcrOnnxEngine(
             fun firstExisting(names: List<String>, what: String): File =
                 names.map { File(dir, it) }.firstOrNull { it.exists() }
                     ?: error("Kein $what gefunden in $dir (gesucht: $names)")
-            val det = firstExisting(listOf("ppocrv5_det.onnx", "det.onnx"), "Detektionsmodell")
+            val det = firstExisting(listOf("ppocrv5_det.onnx", "det.onnx", "inference.onnx"), "Detektionsmodell")
             val rec = firstExisting(
-                listOf("ppocrv5_rec_latin.onnx", "rec.onnx", "latin_rec.onnx"),
+                listOf("ppocrv5_rec_latin.onnx", "rec.onnx", "latin_rec.onnx", "inference.onnx"),
                 "Erkennungsmodell",
             )
             val yml = listOf("ppocrv5_rec_latin.yml", "inference.yml")

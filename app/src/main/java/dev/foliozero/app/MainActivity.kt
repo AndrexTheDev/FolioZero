@@ -19,6 +19,13 @@ import dev.foliozero.app.ui.FolioZeroApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // OpenCV ist optional (Quad-Erkennung in der Scan-Pipeline):
+        // Fehlt die Native-Lib, läuft die App unverändert weiter.
+        try {
+            org.opencv.android.OpenCVLoader.initLocal()
+        } catch (t: Throwable) {
+            android.util.Log.w("FolioZero", "OpenCV nicht geladen: ${t.message}")
+        }
         enableEdgeToEdge()
         setContent {
             FolioZeroTheme {

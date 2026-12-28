@@ -224,3 +224,19 @@ Tests/UI ohne Dateien. Exakter Geräte-Schritt in
   Pdfium, llama.cpp/mtmd) sind als vollständige Adapter + Fixture-/Fake-
   Engines implementiert und mit `TODO (Gerät)`-Punkten in der
   Geräte-Checkliste versehen.
+
+## Nachtrag 2026-12-28 (später am Tag): CI-Verifikation
+- Erster komplett grüner GitHub-Actions-Lauf **52370253267** (JDK 21,
+  Gradle 8.13, AGP 8.13.2, Kotlin 2.2.21, Compose BOM 2025.06.01,
+  Room 2.7.2/KSP 2.2.21-2.0.4, CameraX 1.4.2, Coroutines 1.10.2,
+  OkHttp 4.12.0, ONNX Runtime 1.32.0 mit compileSdk 35, OpenCV 4.11.0):
+  alle JVM- + Android-Unit-Tests grün, `assembleDebug` grün
+  (Debug-APK 84,6 MB inkl. x86_64-Debug-ABI + aller Native-Libs).
+- Fehler unterwegs behoben (jeweils mit Beleg): fehlende `compose-bom`
+  im Catalog; `TessBaseAPI` liegt in `com.googlecode.tesseract.android`
+  (4.9.0, `getHOCRText(int)`/`recycle()` im Java-Quelltext geprüft);
+  OpenCV-Vararg-Spread; `com.sun.net.httpserver` im Android-Unit-
+  Classpath nicht verfügbar → Raw-Socket-Testserver.
+- Release-Build (Minify/Shrink) und automatischer 16-KB-Alignment-Check
+  (`scripts/check_16kb.py`) wurden zur CI hinzugefügt; Ergebnis folgt
+  im nächsten Lauf und wird hier nachgetragen.

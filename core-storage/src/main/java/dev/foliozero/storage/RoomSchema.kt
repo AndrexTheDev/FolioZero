@@ -3,6 +3,8 @@ package dev.foliozero.storage
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
@@ -91,6 +93,15 @@ interface FolioDao {
 
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun deleteDocument(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDocument(document: DocumentEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPages(pages: List<PageEntity>)
+
+    @Query("DELETE FROM pages WHERE documentId = :documentId")
+    suspend fun deletePagesOf(documentId: String)
 }
 
 @Database(

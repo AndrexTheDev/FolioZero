@@ -32,7 +32,7 @@ object ModelCatalog {
             ramEstimateBytes = 60_000_000,
             externalDownloadOnly = false,
             purposeKey = "model_ppocr_det_purpose",
-            files = listOf("ppocrv5_det.onnx"),
+            files = listOf("inference.onnx"),
         ),
         ModelManifest(
             id = "ppocrv5-rec-latin-mobile",
@@ -44,7 +44,19 @@ object ModelCatalog {
             ramEstimateBytes = 90_000_000,
             externalDownloadOnly = false,
             purposeKey = "model_ppocr_rec_latin_purpose",
-            files = listOf("ppocrv5_rec_latin.onnx", "ppocrv5_rec_latin.yml"),
+            files = listOf("inference.onnx"),
+        ),
+        ModelManifest(
+            id = "ppocrv5-rec-latin-dict",
+            displayName = "PP-OCRv5 Latein — Zeichenvorrat (inference.yml)",
+            license = LICENSE_APACHE,
+            downloadUrl = "$HF/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/main/inference.yml",
+            sizeBytes = 0, // TODO-VERIFY exakte Bytezahl per HF-API-Siblings
+            sha256 = null, // TODO-VERIFY
+            ramEstimateBytes = 0,
+            externalDownloadOnly = false,
+            purposeKey = "model_ppocr_rec_dict_purpose",
+            files = listOf("inference.yml"),
         ),
         // ---- Stufe 1 (optional): Tesseract (Apache-2.0, tessdata_best/tessdata)
         ModelManifest(

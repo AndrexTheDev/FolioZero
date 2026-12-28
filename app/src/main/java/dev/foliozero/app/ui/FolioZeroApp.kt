@@ -77,6 +77,13 @@ import dev.foliozero.export.EpubExporter
 import dev.foliozero.export.Exporters
 import dev.foliozero.export.SearchablePdfExporter
 import dev.foliozero.imaging.CameraCapture
+import dev.foliozero.imaging.OpenCvProcessor
+import android.content.Intent
+import androidx.core.content.FileProvider
+import androidx.room.Room
+import dev.foliozero.storage.DocumentEntity
+import dev.foliozero.storage.FolioDatabase
+import dev.foliozero.storage.PageEntity
 import dev.foliozero.imaging.PlatformPdfPageRenderer
 import dev.foliozero.model.Document
 import dev.foliozero.model.ModelManifest
@@ -119,6 +126,7 @@ class AppUiState {
     var preset: ScriptPreset by mutableStateOf(ScriptPreset.HISTORIC_FRAKTUR)
     var scanImagePath: String? by mutableStateOf(null)
     var lastEngineModel: String? by mutableStateOf(null)
+    var lastEngineWarning: String? by mutableStateOf(null)
     var lastDurationMs: Long by mutableStateOf(0)
 }
 
@@ -135,6 +143,20 @@ fun rememberTranscriptionFontFamily(font: TranscriptionFont): FontFamily =
 fun FolioZeroApp() {
     val nav = rememberNavController()
     val state = remember { AppUiState() }
+    val context = LocalContext.current
+    val database = remember {
+        Room.databaseBuilder(context.applicationContext, FolioDatabase::class.java, "foliozero.db")
+            .fallbackToDestructiveMigration()
+            .build()
+    }
+    // Dokument-Zustand in Room spiegeln (append-only Korrekturen separat beim Export).
+    LaunchedEffect(state.document) {
+        try {
+            withContext(Dispatchers.IO) { persistDocument(database, state.document) }
+        } catch (t: Throwable) {
+            android.util.Log.w("FolioZero", "Room-Persistenz fehlgeschlagen: ${t.message}")
+        }
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: Routes.HOME
 
@@ -159,7 +181,7 @@ fun FolioZeroApp() {
         ) {
             composable(Routes.HOME) { HomeScreen(state, nav) }
             composable(Routes.SCAN) { ScanScreen(state, nav) }
-            composable(Routes.EDITOR) { EditorScreen(state) }
+            composable(Routes.EDITOR) { EditorScreen(state, database) }
             composable(Routes.MODELS) { ModelsScreen() }
             composable(Routes.SETTINGS) { SettingsScreen(state) }
         }
@@ -305,11 +327,15 @@ private fun ScanScreen(state: AppUiState, nav: NavController) {
                         Triple(img, page.bitmap.width, page.bitmap.height)
                     }
                     state.scanImagePath = rendered.first.absolutePath
-                    val engine = FakeOcrEngine()
+                    val choice = EngineFactory.create(
+                        context, state.preset,
+                        OcrOptions(preset = state.preset),
+                    )
+                    state.lastEngineWarning = choice.note
                     val result = withContext(Dispatchers.Default) {
-                        engine.recognize(
+                        choice.engine.recognize(
                             PageImageRef(rendered.first.absolutePath, rendered.second, rendered.third),
-                            OcrOptions(preset = state.preset),
+                            choice.effectiveOptions,
                         )
                     }
                     state.document = Document(
@@ -352,15 +378,24 @@ private fun ScanScreen(state: AppUiState, nav: NavController) {
                 enabled = hasPermission,
                 onClick = {
                     scope.launch {
-                        val bitmap = cameraCapture.takePicture()
+                        val captured = cameraCapture.takePicture()
+                        // Dokumentenquad suchen und entzerren (OpenCV, fehlertolerant).
+                        val bitmap = try {
+                            val quad = OpenCvProcessor.findDocumentQuad(captured)
+                            if (quad != null) OpenCvProcessor.warpPerspective(captured, quad) else captured
+                        } catch (t: Throwable) {
+                            captured
+                        }
                         val dir = File(context.filesDir, "scans").apply { mkdirs() }
                         val file = cameraCapture.saveBitmapToPrivateFile(bitmap, dir)
                         state.scanImagePath = file.absolutePath
-                        // Phase-3-Schritt: hier läuft die gewählte Engine (Preset).
-                        // Bis dahin: Fixture, damit der Editor-Fluss testbar ist.
-                        val engine = FakeOcrEngine()
+                        val choice = EngineFactory.create(
+                            context, state.preset,
+                            OcrOptions(preset = state.preset),
+                        )
+                        state.lastEngineWarning = choice.note
                         val result = withContext(Dispatchers.Default) {
-                            engine.recognize(PageImageRef(file.absolutePath, bitmap.width, bitmap.height), OcrOptions(preset = state.preset))
+                            choice.engine.recognize(PageImageRef(file.absolutePath, bitmap.width, bitmap.height), choice.effectiveOptions)
                         }
                         state.document = Document(
                             title = "Scan ${java.time.LocalDateTime.now()}",
@@ -389,7 +424,7 @@ private fun ScanScreen(state: AppUiState, nav: NavController) {
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun EditorScreen(state: AppUiState) {
+private fun EditorScreen(state: AppUiState, database: FolioDatabase) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fontFamily = rememberTranscriptionFontFamily(state.font)
@@ -415,6 +450,9 @@ private fun EditorScreen(state: AppUiState) {
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(stringResource(R.string.editor_vlm_warning), style = MaterialTheme.typography.bodySmall)
+            state.lastEngineWarning?.let { warning ->
+                Text(warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -457,7 +495,14 @@ private fun EditorScreen(state: AppUiState) {
         }
         OutlinedTextField(
             value = field,
-            onValueChange = { field = it },
+            onValueChange = { next ->
+                if (next.text != field.text) {
+                    undoStack.add(field)
+                    if (undoStack.size > 100) undoStack.removeAt(0)
+                    redoStack.clear()
+                }
+                field = next
+            },
             modifier = Modifier.fillMaxWidth().weight(1f),
             label = { Text(stringResource(R.string.editor_text)) },
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = fontFamily),
@@ -500,14 +545,14 @@ private fun EditorScreen(state: AppUiState) {
                     field = next
                 },
             ) { Text(stringResource(R.string.editor_redo)) }
-            Button(onClick = { scope.launch { exportCurrent(context, state, field.text, layer) } }) {
+            Button(onClick = { scope.launch { exportCurrent(context, state, field.text, layer, database) } }) {
                 Text(stringResource(R.string.editor_export))
             }
         }
     }
 }
 
-private suspend fun exportCurrent(context: Context, state: AppUiState, editedText: String, layer: TextLayer) {
+private suspend fun exportCurrent(context: Context, state: AppUiState, editedText: String, layer: TextLayer, db: FolioDatabase) {
     withContext(Dispatchers.IO) {
         // Editor-Text als Korrektur der ersten Seite übernehmen.
         val base = state.document
@@ -535,12 +580,36 @@ private suspend fun exportCurrent(context: Context, state: AppUiState, editedTex
         )
         val first = exports.first()
         exports.forEach { (name, bytes) -> File(dir, name).writeBytes(bytes) }
+        // Korrektur als neue Layer-Version in Room anhängen (append-only).
+        try {
+            page?.let {
+                db.dao().appendCorrection(
+                    it.id, layer.name, editedText, System.currentTimeMillis(),
+                )
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("FolioZero", "Korrektur-Persistenz: ${t.message}")
+        }
         withContext(Dispatchers.Main) {
             Toast.makeText(
                 context,
                 context.getString(R.string.editor_export_done, first.first),
                 Toast.LENGTH_LONG,
             ).show()
+            // Share-Sheet für die erste Exportdatei (TXT) anbieten.
+            try {
+                val uri = FileProvider.getUriForFile(
+                    context, context.packageName + ".provider", File(dir, first.first),
+                )
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(send, "Export teilen"))
+            } catch (t: Throwable) {
+                android.util.Log.w("FolioZero", "Share nicht verfügbar: ${t.message}")
+            }
         }
     }
 }
@@ -749,4 +818,33 @@ private fun SettingsScreen(state: AppUiState) {
         }
         Text(stringResource(R.string.settings_about), style = MaterialTheme.typography.bodySmall)
     }
+}
+
+
+/** Spiegelt das In-Memory-Dokument nach Room (grobes, sicheres Upsert). */
+private suspend fun persistDocument(db: FolioDatabase, document: Document) {
+    val now = System.currentTimeMillis()
+    db.dao().insertDocument(
+        DocumentEntity(
+            id = document.id,
+            title = document.title,
+            createdAtMillis = document.createdAt.toEpochMilli(),
+            updatedAtMillis = now,
+        ),
+    )
+    db.dao().deletePagesOf(document.id)
+    db.dao().insertPages(
+        document.pages.mapIndexed { index, page ->
+            PageEntity(
+                id = page.id,
+                documentId = document.id,
+                position = index,
+                imagePath = page.imagePath,
+                imageWidth = page.imageWidth,
+                imageHeight = page.imageHeight,
+                resultJson = null, // JSON-Serialisierung folgt mit dem Editor-Ausbau (Phase 5)
+                engineId = page.engineId,
+            )
+        },
+    )
 }
