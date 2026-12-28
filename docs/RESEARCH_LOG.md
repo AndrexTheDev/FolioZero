@@ -238,5 +238,25 @@ Tests/UI ohne Dateien. Exakter Geräte-Schritt in
   OpenCV-Vararg-Spread; `com.sun.net.httpserver` im Android-Unit-
   Classpath nicht verfügbar → Raw-Socket-Testserver.
 - Release-Build (Minify/Shrink) und automatischer 16-KB-Alignment-Check
-  (`scripts/check_16kb.py`) wurden zur CI hinzugefügt; Ergebnis folgt
-  im nächsten Lauf und wird hier nachgetragen.
+  (`scripts/check_16kb.py`) wurden zur CI hinzugefügt.
+
+### Nachtrag 2 (16-KB-Härtung, Lauf 52380812896 komplett grün)
+- Befund: Unter NDK r27 (AGP-Bundled) war `libc++_shared.so` nur
+  0x1000-aligned; unter NDK r28 stammen die 0x1000-Kopien aus AARs
+  (u. a. OpenCV). Fix: NDK `28.2.13676358` gepinnt; die App stellt die
+  16-KB-aligned libc++ aus dem NDK-r28-Sysroot als eigene jniLibs
+  bereit (`copyAlignedLibcxxShared` in `app/build.gradle.kts`, kein
+  Binary im Repo) — Projektquellen gewinnen beim Merge.
+- RELRO (offizielle Regel mit drei Bedingungen inkl. „kein schreibbares
+  Datum folgt“) scheiterte an vier Hersteller-Libs pre-fix:
+  OpenCV 4.11.0 (16-KB-Fix ab 4.12.0, `opencv/ci-gha-workflow#246` →
+  **4.13.0**), CameraX 1.4.2 (Fix Ia12ae/b/569434844 → **1.7.0**),
+  `libandroidx.graphics.path.so` (BOM-Pin 1.0.1 → **graphics-path 1.1.0**
+  erzwungen). Alle drei Bumps per CI-Annotations verifiziert.
+- `compileSdk` 35 → **36** (targetSdk bleibt 35; AGP 8.13.2), CI
+  installiert `platforms;android-36` + build-tools 36/35 paketweise
+  (sdkmanager 20.0; Einzelinstall + Retry + `--update`).
+- Ergebnis Lauf **52380812896**: JVM-Tests, Android-Unit-Tests, Lint,
+  `assembleDebug`, `assembleRelease`, **16-KB-Check (LOAD ≥ 0x4000 +
+  RELRO-Regel für jede arm64-.so in beiden APKs)**, APK-Upload — alles
+  grün. Debug-APK-Artefakt: 89.882.176 Bytes.
