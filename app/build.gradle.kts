@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "dev.foliozero.app"
-    compileSdk = 35
+    compileSdk = 36
     // NDK r28+: 16-KB-ELF-Alignment per Default (Android-15-Vorgabe).
     ndkVersion = "28.2.13676358"
 
@@ -78,6 +78,9 @@ dependencies {
     // die Module deklarieren sie als implementation (nicht sichtbar).
     implementation(libs.androidx.room.runtime)
     implementation(libs.opencv)
+    // graphics-path 1.1.0 statt BOM-Pin 1.0.1: dessen libandroidx.graphics.path.so
+    // hat ein nicht-16KB-aligned GNU_RELRO-Ende (CI-Check scripts/check_16kb.py).
+    implementation(libs.androidx.graphics.path)
 
     testImplementation(libs.junit)
     debugImplementation("androidx.compose.ui:ui-tooling")
